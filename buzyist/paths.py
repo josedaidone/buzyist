@@ -36,6 +36,7 @@ CONFIG_PATH = DATA_DIR / "config.json"
 CONFIG_BACKUP = DATA_DIR / "config.json.bak"  # the config as it was up to an hour before, see ConfigStore._save
 SESSION_PATH = DATA_DIR / "session.json"  # the running session, so a restart picks it up
 HISTORY_PATH = DATA_DIR / "history.json"  # finished sessions and completed tasks, for the "today" counts
+PARKED_PATH = DATA_DIR / "parked.json"  # tasks put aside while they wait on something (parked.py)
 TIMER_PATH = DATA_DIR / "timer.json"  # the timer, when it runs on this PC instead of a bar
 USAGE_PATH = DATA_DIR / "usage.json"  # time spent per limited website (site limits)
 APP_USAGE_PATH = DATA_DIR / "app_usage.json"  # time spent per limited Windows app (app limits)

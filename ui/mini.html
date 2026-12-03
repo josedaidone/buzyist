@@ -41,7 +41,7 @@
   body[data-phase="idle"] .m-go { display: block; }
   body[data-phase="paused"] .m-time { animation: blink 1.6s ease-in-out infinite; }
 
-  /* Compact: the dot, the time, pause and expand. */
+  /* Compact: the dot, the time, park and done (our own session), pause and expand. */
   .m-pill { position: absolute; inset: 0 0 3px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 12px; }
   .m-pill .m-dot { margin-right: 3px; }
   .m-pill .m-time { flex: 1; }
@@ -52,6 +52,9 @@
   .m-pill button:hover { background: var(--surface); }
   .m-pill button:disabled { opacity: .5; cursor: default; }
   .m-pill svg { width: 15px; height: 15px; }
+  .m-pill #mParkS, .m-pill .m-done-btn { color: var(--muted); }
+  .m-pill .m-done-btn:hover { color: var(--done); }
+  .m-pill .m-done-btn.confirm { background: var(--done); color: var(--on-done); }  /* asks once, like the card's */
   .m-sep { width: 1px; height: 16px; background: var(--line); flex: none; }
   .m-card { display: none; }
   body.expanded .m-pill { display: none; }
@@ -104,6 +107,7 @@
   <symbol id="i-next" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 6.5v11l8-5.5-8-5.5z"/><path d="M18 6v12" fill="none" stroke-width="2.6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-carry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V13a5 5 0 0 1 5-5h10M15 4l4 4-4 4"/></symbol>
+  <symbol id="i-park" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5c0 4.5 4 5.2 4 8.5s-4 4-4 8.5M16 3.5c0 4.5-4 5.2-4 8.5s4 4 4 8.5"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6"/></symbol>
   <symbol id="i-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -111,6 +115,8 @@
 <div class="mini pywebview-drag-region" id="mini">
   <div class="m-pill">
     <span class="m-dot"></span><span class="m-time" id="mTimeS">--:--</span>
+    <button id="mParkS" title="Park it: waiting on something" data-i18n-title="mini.park"><svg><use href="#i-park"/></svg></button>
+    <button class="m-done-btn" id="mCompleteS" title="Mark as done" data-i18n-title="mini.complete"><svg><use href="#i-check"/></svg></button>
     <button id="mPauseS" title="Pause" data-i18n-title="mini.pause"><svg><use id="mPauseIconS" href="#i-pause"/></svg></button>
     <span class="m-sep"></span>
     <button id="mExpand" title="Show more" data-i18n-title="mini.expand"><svg><use href="#i-expand"/></svg></button>
@@ -134,6 +140,7 @@
     <div class="m-foot">
       <div class="m-task" id="mTask"></div>
       <div class="m-done">
+        <button class="m-tiny" id="mPark" title="Park it: waiting on something" data-i18n-title="mini.park"><svg><use href="#i-park"/></svg></button>
         <button class="m-tiny" id="mComplete" title="Mark as done" data-i18n-title="mini.complete"><svg><use href="#i-check"/></svg></button>
         <button class="m-tiny" id="mCarry" title="Mark as done &amp; carry over to tomorrow" data-i18n-title="mini.carry"><svg><use href="#i-carry"/></svg></button>
       </div>

@@ -191,6 +191,14 @@ class SessionMixin:
             self.home_assistant.note_ended(session, reason, done, minutes)
         if reason == "replaced" or silent:
             return
+        if reason == "parked":  # put aside (app_parked.py): no summary, the main window to pick the next task
+            self.bar_screens.after_session()
+            self.update_tray()
+            self.hide_mini()
+            self.show_main()
+            if problems:
+                self.notify(task["content"], " ".join(problems))
+            return
         if session.get("task_done"):  # ended by "Mark as done" on the mini timer: no summary to read
             self.bar_screens.after_session()
             self.update_tray()
@@ -224,16 +232,33 @@ class SessionMixin:
             self.show_main()  # after hiding the mini timer, which may hold the focus
 
     def start_task(
-        self, task_id: str | None = None, name: str = "", activity_id: str = "", fixed: bool = False
+        self,
+        task_id: str | None = None,
+        name: str = "",
+        activity_id: str = "",
+        fixed: bool = False,
+        parked_id: str = "",
     ) -> dict:
         """
         Start a session on a task, or (task_id None) one with no task: on one of
         the `activities` (by id; one since removed is ignored) and/or named.
         A task with a duration sets its own tomatoes (plan_session) unless
-        `fixed` asks for the usual settings.
+        `fixed` asks for the usual settings. `parked_id` picks a parked task
+        back up (app_parked.py) with the pomodoros it had left, the first one
+        as long as what was left of it; the other arguments are then ignored.
+        Starting on a task that was parked takes it off the parked list.
         """
         activity = None
-        if task_id is None:
+        first = 0
+        resumed = None
+        if parked_id:
+            with self.lock:
+                resumed = next((e for e in self.parked if e["id"] == parked_id), None)
+            if resumed is None:
+                raise app_error("errors.parked.gone")
+            task = {"project": "", "color": "", "priority": 1, "url": "", **resumed["task"]}
+            activity = resumed["activity"]
+        elif task_id is None:
             found = next((a for a in self.cfg["activities"] if activity_id and a["id"] == activity_id), None)
             if found:
                 activity = {"id": found["id"], "name": found["name"], "detail": " ".join((name or "").split())}
@@ -251,13 +276,16 @@ class SessionMixin:
             if task is None:
                 raise app_error("errors.session.task_gone")
         cfg = self.cfg.view()
-        minutes = task.get("minutes") if DURATIONS in self.todoist.capabilities else None
-        planned = None if fixed else plan_session(minutes, cfg)
-        work_min, cycles = planned or (int(cfg["work_minutes"]), int(cfg["cycles"]))
-        work = work_min * 60000
+        if resumed:
+            planned = None
+            work, cycles, first = resumed["work_ms"], resumed["rounds"], resumed["first_ms"]
+            work_min = work // 60000
+        else:
+            planned, work_min, cycles = self._plan(task, fixed)
+            work = work_min * 60000
         rest = int(cfg["rest_minutes"]) * 60000
         with self.bar.lock:  # nothing reads the bar between the start and our bookkeeping
-            stamp = self._on_bar(lambda: self.bar.start(work, rest, cycles, bool(self.cfg["autostart"])))
+            stamp = self._on_bar(lambda: self.bar.start(work, rest, cycles, bool(self.cfg["autostart"]), first))
             with self.lock:
                 old, self.ended = self.session, None
                 self.session = {
@@ -277,8 +305,11 @@ class SessionMixin:
                     "rounds": cycles,  # the bar may run more (BAR_CYCLES_MIN)
                     "activity": activity,  # {id, name, detail} for the Stats tab, or None
                 }
+                if first:  # the first work phase is what was left of it (track_focus)
+                    self.session["extra"] = {"0": first - work}
                 write_json(paths.SESSION_PATH, self.session)
                 self.recovering = False
+                self._unpark(self.session)
         if old:
             threading.Thread(target=self.finish, args=(old, "replaced"), daemon=True).start()
         if task["id"] and self.can(LABELS):
@@ -296,7 +327,22 @@ class SessionMixin:
         # Out of the way for the focus block; the mini timer takes over.
         self.hide_main()
         self.show_mini()
-        return {"via": self.bar.via, "work_minutes": work_min, "rounds": cycles, "planned": bool(planned)}
+        return {
+            "via": self.bar.via,
+            "work_minutes": work_min,
+            "rounds": cycles,
+            "planned": bool(planned),
+            "resumed": bool(resumed),
+            "first_minutes": -(-first // 60000),  # what's left of the interrupted pomodoro, rounded up; 0 for none
+        }
+
+    def _plan(self, task: dict, fixed: bool = False) -> tuple[list | None, int, int]:
+        """`(plan, work minutes, pomodoros)` a session on `task` runs: its duration's plan_session, else the settings."""
+        cfg = self.cfg.view()
+        minutes = task.get("minutes") if DURATIONS in self.todoist.capabilities else None
+        planned = None if fixed else plan_session(minutes, cfg)
+        work_min, cycles = planned or (int(cfg["work_minutes"]), int(cfg["cycles"]))
+        return planned, work_min, cycles
 
     # A call (calls.py) is a session with no timer: an open-ended (INFINITE)
     # timer on the bar, `call` = {apps: names, keys, started_ms, seen_ms} in
@@ -428,6 +474,7 @@ class SessionMixin:
             task = self.tasks.pop(task_id, None) or (self.ended and self.ended["task"]) or {"content": content}
             if self.ended and self.ended["task"]["id"] == task_id:
                 self.ended = None
+            self._unpark({"task": {"id": task_id}})  # done: nothing left to wait for
             self.history.append(
                 {
                     "date": date.today().isoformat(),

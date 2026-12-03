@@ -31,6 +31,7 @@
   <!-- Tomatinhos: done (full), now (ring with a core), planned (outline at 45%). -->
   <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></symbol>
   <symbol id="i-recent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7"/><path d="M12 8v4.2l2.8 1.8"/></symbol>
+  <symbol id="i-park" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5c0 4.5 4 5.2 4 8.5s-4 4-4 8.5M16 3.5c0 4.5-4 5.2-4 8.5s4 4 4 8.5"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5l6-6 6 6"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></symbol>
@@ -115,8 +116,16 @@
         <button class="round-btn big" id="btnPause" title="Pause" aria-label="Pause" data-i18n-title="main.controls.pause" data-i18n-aria-label="main.controls.pause"><svg><use href="#i-pause" id="pauseIcon"/></svg></button>
         <button class="round-btn" id="btnSkip" title="Skip to next phase" aria-label="Skip to next phase" data-i18n-title="main.controls.skip" data-i18n-aria-label="main.controls.skip"><svg><use href="#i-skip"/></svg></button>
       </div>
+      <!-- Put the session aside while it waits on something (app_parked.py): openPark in ui/main.js. -->
+      <button class="btn sm ghost hidden" id="btnPark" type="button" title="Park it: waiting on something" data-i18n-title="main.controls.park" data-i18n="main.controls.park_short"><svg><use href="#i-park"/></svg>Park it</button>
 
       <button class="guard" id="guard" type="button"><svg><use href="#i-shield" id="guardIcon"/></svg><span id="guardText"></span></button>
+
+      <!-- Tasks put aside while they wait on something (state.parked): renderParked in ui/main.js. -->
+      <section class="parked hidden" id="parkedBox" aria-labelledby="parkedTitle">
+        <div class="parked-head"><svg><use href="#i-park"/></svg><span id="parkedTitle" data-i18n="main.parked.title">Waiting on</span><span class="parked-count" id="parkedCount"></span></div>
+        <ul class="parked-list" id="parkedList" data-i18n-aria-label="main.parked.aria"></ul>
+      </section>
 
       <details class="setup" id="setup">
         <summary><span data-i18n="main.setup.title">Session settings</span><span class="hint" id="setupHint" data-i18n="main.setup.hint_idle">Used for the next session</span></summary>
@@ -677,6 +686,29 @@
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="carryCancel" data-i18n="main.carry.cancel">Cancel</button>
       <button type="submit" class="btn primary" id="carrySave" data-i18n="main.carry.confirm">Carry over</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal-wrap" id="parkWrap">
+  <form class="modal form-modal" id="parkForm" role="dialog" aria-modal="true" aria-labelledby="parkTitle" autocomplete="off">
+    <h3 id="parkTitle" data-i18n="main.park.title">Park this task</h3>
+    <p class="task-name" id="parkTask"></p>
+    <div class="help" data-i18n="main.park.help">Stops the timer and keeps the pomodoros left, so you can start something else and pick this one back up later.</div>
+    <div class="field">
+      <label for="parkNote" data-i18n="main.park.note">What is it waiting on? (optional)</label>
+      <input class="input" id="parkNote" maxlength="200" spellcheck="false" placeholder="e.g. Claude refactoring the parser" data-i18n-placeholder="main.park.placeholder">
+      <!-- One click fills the note (PARK_TEMPLATES in ui/main.js). -->
+      <div class="park-templates" id="parkTemplates" role="group" aria-label="Common reasons" data-i18n-aria-label="main.park.templates"></div>
+    </div>
+    <div class="field">
+      <span class="label" id="parkRemindLabel" data-i18n="main.park.remind">Remind me to check back</span>
+      <div class="seg park-remind" id="parkRemind" role="radiogroup" aria-labelledby="parkRemindLabel"></div>
+    </div>
+    <div class="form-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="parkCancel" data-i18n="main.park.cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="parkSave" data-i18n="main.park.confirm"><svg><use href="#i-park"/></svg>Park it</button>
     </div>
   </form>
 </div>

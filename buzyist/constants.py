@@ -92,7 +92,7 @@ DEVICE_NAME = (os.environ.get("COMPUTERNAME") or socket.gethostname() or "PC")[:
 SITE_MODES = ("block", "allow")
 
 
-MINI_W, MINI_H = 150, 34  # the mini timer: a pill with the time, pause and expand
+MINI_W, MINI_H = 220, 34  # the mini timer: a pill with the time, park, done, pause and expand
 MINI_FULL_W, MINI_FULL_H = 256, 102  # expanded (its button): the phase, the task and the controls
 NUDGE_W, NUDGE_H = 340, 150  # the "beep" app limit's popup: its text and the mute buttons
 ADD_MINUTES = 5  # the mini timer's "+5": minutes added to the phase running now

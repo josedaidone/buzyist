@@ -20,6 +20,10 @@ _Avoid_: Rest (in what people read; the bar's firmware still shows "REST"), paus
 Stopping the clock by hand, in a pomodoro or a break, until it is resumed. pt-BR: _pausar_ / _pausado_.
 _Avoid_: Using it for a break
 
+**Park**:
+Putting a task aside while it waits on something out of your hands (an LLM working, a review, a reply): its session stops, the pomodoros left are kept, and it waits under **Waiting on** until it's picked back up. pt-BR: _deixar em espera_ / _em espera_.
+_Avoid_: Pause (the clock keeps the session; parking ends it), snooze, hold
+
 ## Languages
 
 **App language**:
