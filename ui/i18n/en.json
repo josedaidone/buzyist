@@ -125,7 +125,9 @@
       "stop": "Stop session",
       "pause": "Pause",
       "resume": "Resume",
-      "skip": "Skip to next phase"
+      "skip": "Skip to next phase",
+      "park": "Park it: waiting on something",
+      "park_short": "Park it"
     },
     "guard": {
       "apps": {
@@ -207,6 +209,11 @@
       "go_planned_bar": {
         "one": "Go. {n} pomodoro of {work} min, from the task's duration (on the bar).",
         "other": "Go. {n} pomodoros of {work} min, from the task's duration (on the bar)."
+      },
+      "resumed": "Back to it. {minutes} min left in this pomodoro.",
+      "resumed_fresh": {
+        "one": "Back to it. {n} pomodoro to go.",
+        "other": "Back to it. {n} pomodoros to go."
       }
     },
     "tasks": {
@@ -261,7 +268,8 @@
         "call": "On a call",
         "paused": "Paused",
         "break": "Break",
-        "focus": "In focus"
+        "focus": "In focus",
+        "parked": "Waiting"
       },
       "pomodoros_done": {
         "one": "{n} pomodoro done",
@@ -280,7 +288,8 @@
       "start_usual": "Start with your usual {work}-min pomodoros",
       "done": "Mark as done",
       "done_carry": "Mark as done & carry over",
-      "todoist": "See on Todoist"
+      "todoist": "See on Todoist",
+      "park": "Park it: waiting on something"
     },
     "picker": {
       "aria": "Start on",
@@ -328,6 +337,49 @@
       "saved": "Filter “{name}” saved",
       "delete_confirm": "Delete the filter “{name}”?",
       "deleted": "Filter deleted"
+    },
+    "park": {
+      "title": "Park this task",
+      "help": "Stops the timer and keeps the pomodoros left, so you can start something else and pick this one back up later.",
+      "note": "What is it waiting on? (optional)",
+      "placeholder": "e.g. Claude refactoring the parser",
+      "templates": "Common reasons",
+      "template": {
+        "llm": "LLM response",
+        "slack": "Slack reply",
+        "review": "Code review",
+        "email": "Email reply",
+        "ci": "Build / CI"
+      },
+      "remind": "Remind me to check back",
+      "remind_none": "No reminder",
+      "remind_min": "{n} min",
+      "remind_h": {
+        "one": "{n} hour",
+        "other": "{n} hours"
+      },
+      "cancel": "Cancel",
+      "confirm": "Park it",
+      "parked": "Parked. Start something else meanwhile.",
+      "parked_task": "Parked on the waiting list."
+    },
+    "parked": {
+      "title": "Waiting on",
+      "aria": "Parked tasks",
+      "just_now": "parked just now",
+      "waiting": "waiting {duration}",
+      "check_at": "check back at {time}",
+      "check_now": "check back now",
+      "left": {
+        "one": "{n} pomodoro left",
+        "other": "{n} pomodoros left"
+      },
+      "first": "{minutes} min left in the current one",
+      "resume": "Pick it back up",
+      "resume_on": "Pick “{task}” back up",
+      "drop": "Take it off the list",
+      "drop_on": "Take “{task}” off the waiting list",
+      "replace": "Stop the session on “{task}” and pick this one back up?"
     }
   },
   "mini": {
@@ -355,7 +407,8 @@
     },
     "skip": "Skip to next phase",
     "confirm_done": "Click again to mark it as done",
-    "confirm_carry": "Click again to carry it over"
+    "confirm_carry": "Click again to carry it over",
+    "park": "Park it: waiting on something"
   },
   "settings": {
     "saved": "Settings saved",
@@ -1115,7 +1168,12 @@
       "closed_budget_text": "You've used your {allowed} min {period}. It can open again at {until}."
     },
     "another_pc": "another PC",
-    "another_pc_name": "Another PC"
+    "another_pc_name": "Another PC",
+    "parked": {
+      "title": "Time to check back",
+      "text": "“{task}” may be ready to pick back up.",
+      "text_note": "“{task}” may be ready to pick back up. Waiting on: {note}"
+    }
   },
   "errors": {
     "_": "Shown in Settings and the windows (AppError). Python makes them; logs keep their English.",
@@ -1305,6 +1363,11 @@
       "refused": "Home Assistant refused it (HTTP {status}).",
       "unreachable": "Can't reach Home Assistant: {error}",
       "unknown_webhook": "Home Assistant doesn't know this webhook. Copy the URL again from its buZyist entry."
+    },
+    "parked": {
+      "nothing": "No session is running, so there is nothing to park.",
+      "call": "A call can't be parked: it ends with the call.",
+      "gone": "That task is no longer on the waiting list."
     }
   },
   "defaults": {

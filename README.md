@@ -70,12 +70,18 @@ menu, and starts it.
 - **Pomodoro**: presets (25/5, 15/5, 50/10, 90/15) or your own focus, break and round counts.
 - **While it runs**:
   - the window and a small always-on-top **mini timer** show the countdown. The mini timer is a
-    small pill with the time and a pause button; its expand button shows the phase, the task
-    and the other buttons, until you collapse it again;
+    small pill with the time, park, done and pause buttons; its expand button shows the phase,
+    the task and the other buttons, until you collapse it again;
   - the tray icon shows the minutes left (red is focus, green is break, amber is paused);
   - pause, skip and stop work from the window, the mini timer or the tray menu. The mini timer
     also adds 5 minutes to the phase running now, and can mark the task as done or carry it
     over to tomorrow (click twice to confirm).
+- **Waiting on something?** When a task is stuck waiting on an LLM, a Slack reply or a review,
+  **Park it** (the timer, the task menu or the mini timer's hourglass) with a reason (pick a
+  chip like "LLM response" or type your own) and a check-back reminder (15 min by default). The
+  session ends, its focus counts, and the task goes to the **Waiting on** list while you start
+  something else. Its play button picks it up where it was: the rest of the pomodoro (if at
+  least 5 minutes were left) and the pomodoros still to do.
 - **In Todoist**:
   - starting a task adds a label (default `@pomodoro`, which can be removed again when the
     session ends);

@@ -21,8 +21,9 @@ from buzyist.stats_common import (
     window,
 )
 
-# How a session ended, as finish() logs it; the other entries are completed tasks.
-SESSION_REASONS = ("finished", "stopped", "replaced")
+# How a session ended, as finish() logs it ("parked": put aside, app_parked.py);
+# the other entries are completed tasks.
+SESSION_REASONS = ("finished", "stopped", "replaced", "parked")
 
 
 def session_minutes(session: dict) -> int:

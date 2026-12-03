@@ -238,6 +238,9 @@ function renderCurrent() {
   // A call has no pause or skip: it ends with the call, or with Stop.
   $("btnPause").classList.toggle("hidden", !!tm && tm.phase === "call");
   $("btnSkip").classList.toggle("hidden", !!tm && tm.phase === "call");
+  // Our own session can be parked while it waits on something; a call can't.
+  $("btnPark").classList.toggle("hidden", !(tm && s && !s.call));
+  if (parkOpen() && !parkTarget && !(s && !s.call)) closePark();  // the session ended meanwhile
   if (tm) {
     $("pauseIcon").setAttribute("href", tm.paused ? "#i-play" : "#i-pause");
     $("btnPause").title = t(tm.paused ? "main.controls.resume" : "main.controls.pause");
@@ -380,6 +383,7 @@ function applyState(fresh) {
   renderCurrent();
   renderChrome();
   renderEnded();
+  renderParked();
   renderTasksEnabled();
   markCurrentTask();
 }
@@ -754,18 +758,22 @@ function markCurrentTask() {
   const word = t("main.tasks.badge." + (!tm ? "wrapping_up" : tm.phase === "call" ? "call" : tm.paused ? "paused"
     : tm.phase === "rest" ? "break" : "focus"));
   const counts = (state && state.task_tomatoes) || {};
+  const parked = new Set(((state && state.parked) || []).map((e) => e.task.id).filter(Boolean));
   for (const li of $("list").querySelectorAll(".task")) {
     // a session on one of its subtasks marks the row too
     const on = !!id && (li.dataset.id === id || (li.dataset.subs || "").split(" ").includes(id));
+    const waiting = !on && parked.has(li.dataset.id);
     li.classList.toggle("in-focus", on);
+    li.classList.toggle("parked", waiting);
+    const label = on ? word : waiting ? t("main.tasks.badge.parked") : "";
     let badge = li.querySelector(".badge");
-    if (on && !badge) {
-      badge = el("span", "badge", word);
+    if (label && !badge) {
+      badge = el("span", "badge", label);
       li.insertBefore(badge, li.querySelector(".play"));
-    } else if (!on && badge) {
+    } else if (!label && badge) {
       badge.remove();
     }
-    if (badge && badge.textContent !== word) badge.textContent = word;
+    if (badge && badge.textContent !== label) badge.textContent = label;
     const dots = li.querySelector(".t-dots");
     const n = counts[li.dataset.id] || 0;
     if (dots && dots.dataset.n !== String(n)) {
@@ -850,6 +858,178 @@ const carryOpen = () => $("carryWrap").classList.contains("on");
 $("carryCancel").onclick = () => closeCarry(null);
 $("carryForm").onsubmit = (e) => { e.preventDefault(); closeCarry($("carryComment").value.trim()); };
 
+// ------------------------------------------------------------ parked tasks
+
+// Parking puts a task aside while it waits on something out of your hands (an
+// LLM working, a review): the running session (Api.park: its timer stops, the
+// pomodoros left are kept) or a task of the list (Api.park_task). They're listed
+// under "Waiting on" (state.parked, renderParked) until picked back up
+// (Api.resume_parked) or taken off; a reminder can say when to check back.
+const PARK_REMIND = [0, 15, 30, 60, 120];  // minutes, REMIND_CHOICES in buzyist/parked.py (a test checks)
+let parkTarget = null;  // the task id to park, or "" for the running session
+const PARK_REMIND_DEFAULT = 15;  // what the dialog opens with; one of PARK_REMIND
+let parkRemind = PARK_REMIND_DEFAULT;
+// Common reasons, one click to fill the note: main.park.template.<key>.
+const PARK_TEMPLATES = ["llm", "slack", "review", "email", "ci"];
+
+function renderParkTemplates() {
+  const box = $("parkTemplates");
+  const note = $("parkNote").value.trim();
+  box.textContent = "";
+  for (const key of PARK_TEMPLATES) {
+    const text = t("main.park.template." + key);
+    const b = el("button", "park-template", text);
+    b.type = "button";
+    b.setAttribute("aria-pressed", note === text);
+    b.onclick = () => {
+      const input = $("parkNote");
+      input.value = text;
+      input.focus();
+      input.setSelectionRange(text.length, text.length);  // room to add a detail after it
+      renderParkTemplates();
+    };
+    box.append(b);
+  }
+}
+$("parkNote").addEventListener("input", renderParkTemplates);
+
+function remindLabel(min) {
+  if (!min) return t("main.park.remind_none");
+  return min % 60 ? t("main.park.remind_min", { n: min }) : t("main.park.remind_h", { n: min / 60 });
+}
+
+function renderParkRemind() {
+  const box = $("parkRemind");
+  box.textContent = "";
+  for (const min of PARK_REMIND) {
+    const b = el("button", "", remindLabel(min));
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", min === parkRemind);
+    b.tabIndex = min === parkRemind ? 0 : -1;
+    b.onclick = () => { parkRemind = min; renderParkRemind(); box.querySelector('[aria-checked="true"]').focus(); };
+    box.append(b);
+  }
+}
+$("parkRemind").addEventListener("keydown", (e) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const i = PARK_REMIND.indexOf(parkRemind);
+  parkRemind = PARK_REMIND[(i + step + PARK_REMIND.length) % PARK_REMIND.length];
+  renderParkRemind();
+  $("parkRemind").querySelector('[aria-checked="true"]').focus();
+});
+
+// task: one of the list to park without running it; none for the running session
+// (also what the mini timer's park button opens, through Api.ask_park).
+function openPark(task) {
+  const s = state && state.session;
+  if (!task && !(s && !s.call)) return;
+  closeTaskMenu();
+  parkTarget = task && !(s && s.task.id === task.id) ? task.id : "";
+  $("parkTask").textContent = task ? task.content : s.task.content;
+  $("parkNote").value = "";
+  parkRemind = PARK_REMIND_DEFAULT;
+  renderParkTemplates();
+  renderParkRemind();
+  $("parkWrap").classList.add("on");
+  $("scrim").classList.add("on");
+  setTimeout(() => $("parkNote").focus(), 50);
+}
+function closePark() {
+  $("parkWrap").classList.remove("on");
+  parkTarget = null;
+  if (!(state && state.ended) && !drawerOpen() && editing === undefined && !carryOpen()) $("scrim").classList.remove("on");
+}
+const parkOpen = () => $("parkWrap").classList.contains("on");
+$("parkCancel").onclick = closePark;
+$("btnPark").onclick = () => openPark();
+$("parkForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const target = parkTarget, note = $("parkNote").value.trim(), remind = parkRemind;
+  $("parkSave").disabled = true;
+  const result = target ? await api.park_task(target, note, remind) : await api.park(note, remind);
+  $("parkSave").disabled = false;
+  if (!result.ok) return toast(result.error, true);
+  closePark();
+  toast(t(target ? "main.park.parked_task" : "main.park.parked"));
+  poll();
+};
+
+async function resumeParked(entry) {
+  const s = state && state.session;
+  if (s && !confirm(t("main.parked.replace", { task: s.task.content }))) return;
+  flushPomodoro();
+  const result = await api.resume_parked(entry.id);
+  if (!result.ok) { toast(result.error, true); return poll(); }
+  toast(result.first_minutes ? t("main.start.resumed", { minutes: result.first_minutes })
+    : t("main.start.resumed_fresh", { n: result.rounds }));
+  poll();
+}
+
+async function dropParked(entry) {
+  const result = await api.drop_parked(entry.id);
+  if (!result.ok) toast(result.error, true);
+  poll();
+}
+
+// "Waiting on": a row per parked task, newest first. Redrawn only when what it
+// shows changes (the waiting time moves by the minute).
+function renderParked() {
+  const list = state.parked || [];
+  const box = $("parkedBox");
+  box.classList.toggle("hidden", !list.length);
+  const minute = Math.floor(state.now / 60000);
+  const key = JSON.stringify(list.map((e) => [e.id, e.due, e.note, e.remind_ms, e.task.content])) + minute;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  $("parkedCount").textContent = list.length > 1 ? String(list.length) : "";
+  const ul = $("parkedList");
+  ul.textContent = "";
+  for (const entry of list) {
+    const name = entry.task.content;
+    const li = el("li", "parked-item" + (entry.due ? " due" : ""));
+    const body = el("div", "parked-body");
+    const title = el("div", "parked-name", name);
+    title.title = entry.task.project ? `${name} · ${entry.task.project}` : name;
+    body.append(title);
+    if (entry.note) {
+      const note = el("div", "parked-note", entry.note);
+      note.title = entry.note;
+      body.append(note);
+    }
+    const waited = Math.floor((state.now - entry.parked_ms) / 60000);
+    const meta = el("div", "parked-meta");
+    const parts = [waited < 1 ? t("main.parked.just_now") : t("main.parked.waiting", { duration: duration(waited) })];
+    parts.push(entry.first_ms ? t("main.parked.first", { minutes: Math.ceil(entry.first_ms / 60000) })
+      : t("main.parked.left", { n: entry.rounds }));
+    meta.append(parts.join(" · "));
+    if (entry.due) meta.append(" · ", el("span", "now", t("main.parked.check_now")));
+    else if (entry.remind_ms) {
+      meta.append(" · " + t("main.parked.check_at", {
+        time: formatTime(new Date(entry.remind_ms), { hour: "2-digit", minute: "2-digit" }),
+      }));
+    }
+    body.append(meta);
+    const go = el("button", "icon-btn sm go");
+    go.type = "button";
+    go.append(icon("play"));
+    go.title = t("main.parked.resume");
+    go.setAttribute("aria-label", t("main.parked.resume_on", { task: name }));
+    go.onclick = () => resumeParked(entry);
+    const drop = el("button", "icon-btn sm");
+    drop.type = "button";
+    drop.append(icon("x"));
+    drop.title = t("main.parked.drop");
+    drop.setAttribute("aria-label", t("main.parked.drop_on", { task: name }));
+    drop.onclick = () => dropParked(entry);
+    li.append(body, go, drop);
+    ul.append(li);
+  }
+}
+
 // ------------------------------------------------------------ task menu
 
 function closeTaskMenu() {
@@ -875,6 +1055,7 @@ function openTaskMenu(task, li, x, y) {
   }
   item("check", t("main.menu.done"), () => completeTask(task, li));
   if (state.todoist) item("check", t("main.menu.done_carry"), () => completeTask(task, li, true));
+  item("park", t("main.menu.park"), () => openPark(task));
   if (task.url) item("eye", t("main.menu.todoist"), () => api.open_url(task.url));
   document.body.append(menu);
   const r = menu.getBoundingClientRect();
@@ -3625,6 +3806,7 @@ $("releaseNotes").onclick = () => state && state.update && api.open_url(state.up
 $("cancelSettings").onclick = closeSettings;
 $("scrim").onclick = () => {
   if (carryOpen()) closeCarry(null);
+  else if (parkOpen()) closePark();
   else if (editing !== undefined) closeFilterEditor();
   else if ($("drawer").classList.contains("on")) closeSettings();
   else if ($("statsDrawer").classList.contains("on")) closeStats();
@@ -3711,6 +3893,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape") {
     if (carryOpen()) return closeCarry(null);
+    if (parkOpen()) return closePark();
     if (inEditor) return closeFilterEditor();
     if (inDrawer) return closeSettings();
     if (inStats) return closeStats();
@@ -3719,7 +3902,7 @@ document.addEventListener("keydown", (e) => {
     api.hide_main();
     return;
   }
-  if (carryOpen() || inEditor || inDrawer || inStats || (state && state.ended)) return;
+  if (carryOpen() || parkOpen() || inEditor || inDrawer || inStats || (state && state.ended)) return;
   if (e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key)) {
     e.preventDefault();
     const f = filters[+e.key - 1];

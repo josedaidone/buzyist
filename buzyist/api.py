@@ -80,6 +80,28 @@ class Api:
     def control(self, action):
         return self._do(self._app.control, str(action))
 
+    def park(self, note="", remind_minutes=0):
+        """Put the running session aside (app_parked.py): `note` says what it waits on, a reminder after `remind_minutes`."""
+        return self._do(self._app.park, str(note or ""), remind_minutes)
+
+    def park_task(self, task_id, note="", remind_minutes=0):
+        """Put a task of the list aside without running it (the running one: as park)."""
+        return self._do(self._app.park_task, str(task_id), str(note or ""), remind_minutes)
+
+    def resume_parked(self, parked_id):
+        """Pick a parked task back up: a session with the pomodoros it had left."""
+        return self._do(self._app.start_task, None, "", "", False, str(parked_id))
+
+    def drop_parked(self, parked_id):
+        return self._do(self._app.drop_parked, str(parked_id))
+
+    def ask_park(self):
+        """The mini timer's park button: the main window, asking what the session waits on (openPark in ui/main.js)."""
+        self._app.show_main()
+        if self._app.main:
+            self._app._js(self._app.main, "window.openPark && openPark()")
+        return {"ok": True}
+
     def complete(self, task_id, offer_parent=False, content="", followup=False, comment=""):
         """`offer_parent`: say when this was its parent's last open subtask.
         `followup`: create a copy due tomorrow before closing it.

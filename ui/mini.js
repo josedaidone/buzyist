@@ -37,8 +37,10 @@ function render() {
   for (const id of ["mPause", "mPauseS", "mAdd", "mSkip"]) $(id).style.display = tm && !call ? "" : "none";
   // Done / carry over: the running session's own Todoist task.
   const ownTask = !!(s && !s.call && s.task.id && state.todoist);
-  $("mComplete").style.display = $("mCarry").style.display = ownTask ? "" : "none";
+  for (const id of ["mComplete", "mCompleteS", "mCarry"]) $(id).style.display = ownTask ? "" : "none";
   if (!ownTask) unconfirm();
+  // Park: any session of ours but a call; the main window asks what it waits on.
+  for (const id of ["mPark", "mParkS"]) $(id).style.display = s && !s.call ? "" : "none";
   if (phase !== "paused") $("mini").classList.remove("alert");
   const line = $("mTask");
   if (errorUntil > Date.now()) return;  // an error is on show instead
@@ -102,6 +104,7 @@ $("mPause").onclick = $("mPauseS").onclick = () => act(() => api.control(state.t
 $("mStop").onclick = () => act(() => api.control("stop"));
 $("mAdd").onclick = () => act(() => api.control("add"));
 $("mSkip").onclick = () => act(() => api.control("skip"));
+$("mPark").onclick = $("mParkS").onclick = () => api.ask_park();
 $("mOpen").onclick = $("mGo").onclick = () => api.show_main();
 $("mHide").onclick = () => api.hide_mini();
 $("mini").addEventListener("dblclick", () => api.show_main());
@@ -114,6 +117,7 @@ function unconfirm() {
   clearTimeout(confirmTimer);
   if (confirming) {
     confirming.classList.remove("confirm");
+    if (confirming.dataset.title) confirming.title = confirming.dataset.title;
     confirming = null;
     if ($("mTask").classList.contains("ask")) clearNote();
   }
@@ -124,7 +128,10 @@ function twoStep(button, followup) {
       unconfirm();
       confirming = button;
       button.classList.add("confirm");
-      showNote(t(followup ? "mini.confirm_carry" : "mini.confirm_done"), "ask", 3500);
+      const ask = t(followup ? "mini.confirm_carry" : "mini.confirm_done");
+      button.dataset.title = button.title;
+      button.title = ask;  // the pill has no task line to ask on
+      showNote(ask, "ask", 3500);
       confirmTimer = setTimeout(unconfirm, 3500);
       return;
     }
@@ -133,6 +140,7 @@ function twoStep(button, followup) {
   };
 }
 twoStep($("mComplete"), false);
+twoStep($("mCompleteS"), false);  // the pill's: it turns green, and its tooltip asks
 twoStep($("mCarry"), true);
 
 // Compact (the time, pause and expand) until its expand button is clicked;

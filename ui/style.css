@@ -279,6 +279,39 @@ body.solo .tasks { display: none; }
 .guard.on { color: var(--done); }
 .guard.active { color: var(--done); }
 
+/* Parked tasks: "Waiting on" (renderParked in main.js), under the guard. */
+#btnPark { margin-top: -4px; }
+.parked { width: 100%; display: grid; gap: 6px; }
+.parked-head {
+  display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.parked-head svg { width: 15px; height: 15px; }
+.parked-count { margin-left: auto; letter-spacing: 0; }
+.parked-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.parked-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 12px; border-radius: var(--r-row);
+  background: var(--bg); border: 2px solid transparent;
+}
+.parked-item.due { border-color: var(--bz-manteiga); }
+.parked-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.parked-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.parked-note { font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.parked-meta { font-size: 12px; font-weight: 600; color: var(--muted); }
+.parked-meta .now { color: var(--primary-text); font-weight: 700; }
+.parked-item .icon-btn.go { color: var(--primary-text); }
+.field > .label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+.park-remind { flex-wrap: wrap; }
+#parkForm > .help { margin: 0 0 14px; }
+.park-templates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.park-template {
+  height: 30px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--surface);
+  color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.park-template:hover { background: var(--surface-3); color: var(--ink); }
+.park-template[aria-pressed="true"] { background: var(--blocked); color: var(--on-blocked); }
+.park-template:focus-visible { outline: 2px solid var(--bz-tomate); outline-offset: 1px; }
+
 .setup { width: 100%; margin-top: auto; padding-top: 12px; border-top: 2px solid var(--line); }
 .setup > summary {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px; cursor: pointer;
@@ -466,6 +499,8 @@ kbd {
 }
 body[data-phase="rest"] .badge { background: var(--bz-manteiga); color: var(--bz-terra); }
 body[data-phase="paused"] .badge { background: var(--bz-barro); }
+/* A parked task's row (markCurrentTask): quieter than the one in focus, whatever the phase. */
+body .task.parked .badge { background: var(--surface-3); color: var(--muted); }
 .play {
   width: 44px; height: 44px; border-radius: 50%; border: 0; flex: none;
   background: var(--line); color: var(--ink); display: grid; place-items: center;

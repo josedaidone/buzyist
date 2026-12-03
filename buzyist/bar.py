@@ -345,8 +345,13 @@ class Bar:
                 self.last = snap
             return snap
 
-    def start(self, work_ms: int, rest_ms: int, cycles: int, autostart: bool) -> int:
-        """Start the busy card's standard interval timer; returns its stamp."""
+    def start(self, work_ms: int, rest_ms: int, cycles: int, autostart: bool, first_ms: int = 0) -> int:
+        """
+        Start the busy card's standard interval timer; returns its stamp.
+        `first_ms` makes the first work phase that long instead (a parked
+        session picked back up, parked.py); the next ones are `work_ms`.
+        """
+        first = first_ms or work_ms
 
         def go(bar: BusyBar) -> int:
             count = cycles if isinstance(bar, LocalClock) else max(cycles, BAR_CYCLES_MIN)
@@ -356,8 +361,8 @@ class Bar:
                 type="INTERVAL",
                 card_id=profile.id,
                 current_interval=0,
-                current_interval_time_total_ms=work_ms,
-                current_interval_time_left_ms=work_ms,
+                current_interval_time_total_ms=first,
+                current_interval_time_left_ms=first,
                 is_paused=False,
                 interval_settings=types.BusySnapshotIntervalSettings(
                     type="INTERVAL",

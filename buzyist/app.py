@@ -28,6 +28,7 @@ from buzyist import i18n, paths
 from buzyist.activities import is_unnamed
 from buzyist.api import Api
 from buzyist.app_limits import AppLimiter
+from buzyist.app_parked import ParkedMixin
 from buzyist.app_sites import SitesMixin
 from buzyist.app_sync import SyncMixin
 from buzyist.app_time import AppTime, site_key
@@ -62,6 +63,7 @@ from buzyist.home_assistant import HomeAssistantLink
 from buzyist.hotkey import GlobalHotkey
 from buzyist.i18n import app_error, english, t
 from buzyist.integrations import DURATIONS, SUBTASKS, TaskSource, TimerSource
+from buzyist.parked import clean_parked
 from buzyist.plan import plan_session
 from buzyist.secrets_dpapi import SECRET_KEYS, unprotect_secrets
 from buzyist.session import SessionMixin
@@ -88,7 +90,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(APP)
 
 
-class App(SessionMixin, SitesMixin, SyncMixin, UpdatesMixin, WindowsMixin, TrayMixin):
+class App(SessionMixin, ParkedMixin, SitesMixin, SyncMixin, UpdatesMixin, WindowsMixin, TrayMixin):
     def __init__(self):
         saved = read_json(paths.CONFIG_PATH, {}, backup=paths.CONFIG_BACKUP)
         if not isinstance(saved, dict):
@@ -141,6 +143,8 @@ class App(SessionMixin, SitesMixin, SyncMixin, UpdatesMixin, WindowsMixin, TrayM
         self.focus_hooks: list = []  # called (off App.lock) when focus flips
         self.ended: dict | None = None
         self.history: list[dict] = read_json(paths.HISTORY_PATH, [])
+        # Tasks put aside while they wait on something, newest first (parked.py, app_parked.py).
+        self.parked: list[dict] = clean_parked(read_json(paths.PARKED_PATH, []))
         self.wake = threading.Event()
         self.quitting = False
         self._tray_key = None
@@ -550,6 +554,7 @@ class App(SessionMixin, SitesMixin, SyncMixin, UpdatesMixin, WindowsMixin, TrayM
                 # Started on another PC (only when this one runs nothing).
                 "remote": self._remote_view(),
                 "ended": self.ended,
+                "parked": self.parked_view(),
                 "bar": {
                     "ok": self.bar_ok,
                     "via": self.bar.via,
@@ -686,6 +691,7 @@ class App(SessionMixin, SitesMixin, SyncMixin, UpdatesMixin, WindowsMixin, TrayM
             self.follow_session()
             self.notify_focus()
             self.pause_reminder()
+            self.remind_parked()
             self.update_tray()
             self.bar_screens.poke()
             self.home_assistant.poke()

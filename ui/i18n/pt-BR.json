@@ -124,7 +124,9 @@
       "stop": "Interromper sessão",
       "pause": "Pausar",
       "resume": "Retomar",
-      "skip": "Pular para a próxima fase"
+      "skip": "Pular para a próxima fase",
+      "park": "Deixar em espera: aguardando algo",
+      "park_short": "Em espera"
     },
     "guard": {
       "apps": {
@@ -206,6 +208,11 @@
       "go_planned_bar": {
         "one": "Vamos lá. {n} pomodoro de {work} min, pela duração da tarefa (na BUSY Bar).",
         "other": "Vamos lá. {n} pomodoros de {work} min, pela duração da tarefa (na BUSY Bar)."
+      },
+      "resumed": "De volta. Faltam {minutes} min neste pomodoro.",
+      "resumed_fresh": {
+        "one": "De volta. Falta {n} pomodoro.",
+        "other": "De volta. Faltam {n} pomodoros."
       }
     },
     "tasks": {
@@ -260,7 +267,8 @@
         "call": "Em chamada",
         "paused": "Pausado",
         "break": "Intervalo",
-        "focus": "Em foco"
+        "focus": "Em foco",
+        "parked": "Em espera"
       },
       "pomodoros_done": {
         "one": "{n} pomodoro concluído",
@@ -279,7 +287,8 @@
       "start_usual": "Iniciar com seus pomodoros de sempre, de {work} min",
       "done": "Marcar como concluída",
       "done_carry": "Concluir e passar para amanhã",
-      "todoist": "Ver no Todoist"
+      "todoist": "Ver no Todoist",
+      "park": "Deixar em espera: aguardando algo"
     },
     "picker": {
       "aria": "Iniciar em",
@@ -327,6 +336,49 @@
       "saved": "Filtro “{name}” salvo",
       "delete_confirm": "Excluir o filtro “{name}”?",
       "deleted": "Filtro excluído"
+    },
+    "park": {
+      "title": "Deixar esta tarefa em espera",
+      "help": "Para o timer e guarda os pomodoros que faltam, para você começar outra coisa e retomar esta depois.",
+      "note": "Está aguardando o quê? (opcional)",
+      "placeholder": "ex.: o Claude refatorando o parser",
+      "templates": "Motivos comuns",
+      "template": {
+        "llm": "Resposta do LLM",
+        "slack": "Resposta no Slack",
+        "review": "Revisão de código",
+        "email": "Resposta por e-mail",
+        "ci": "Build / CI"
+      },
+      "remind": "Lembrar de voltar a ela",
+      "remind_none": "Sem lembrete",
+      "remind_min": "{n} min",
+      "remind_h": {
+        "one": "{n} hora",
+        "other": "{n} horas"
+      },
+      "cancel": "Cancelar",
+      "confirm": "Deixar em espera",
+      "parked": "Em espera. Comece outra coisa enquanto isso.",
+      "parked_task": "Colocada na lista de espera."
+    },
+    "parked": {
+      "title": "Em espera",
+      "aria": "Tarefas em espera",
+      "just_now": "em espera agora mesmo",
+      "waiting": "aguardando há {duration}",
+      "check_at": "voltar às {time}",
+      "check_now": "hora de voltar",
+      "left": {
+        "one": "falta {n} pomodoro",
+        "other": "faltam {n} pomodoros"
+      },
+      "first": "faltam {minutes} min no atual",
+      "resume": "Retomar",
+      "resume_on": "Retomar “{task}”",
+      "drop": "Tirar da lista",
+      "drop_on": "Tirar “{task}” da lista de espera",
+      "replace": "Interromper a sessão em “{task}” e retomar esta?"
     }
   },
   "mini": {
@@ -354,7 +406,8 @@
     },
     "skip": "Pular para a próxima fase",
     "confirm_done": "Clique de novo para concluir",
-    "confirm_carry": "Clique de novo para passar para amanhã"
+    "confirm_carry": "Clique de novo para passar para amanhã",
+    "park": "Deixar em espera: aguardando algo"
   },
   "settings": {
     "saved": "Configurações salvas",
@@ -1106,7 +1159,12 @@
       "closed_budget_text": "Você usou os seus {allowed} min {period}. Ele pode abrir de novo às {until}."
     },
     "another_pc": "outro PC",
-    "another_pc_name": "Outro PC"
+    "another_pc_name": "Outro PC",
+    "parked": {
+      "title": "Hora de voltar",
+      "text": "“{task}” pode estar pronta para retomar.",
+      "text_note": "“{task}” pode estar pronta para retomar. Aguardando: {note}"
+    }
   },
   "errors": {
     "language": "Escolha um idioma da lista.",
@@ -1295,6 +1353,11 @@
       "refused": "O Home Assistant recusou (HTTP {status}).",
       "unreachable": "O Home Assistant não responde: {error}",
       "unknown_webhook": "O Home Assistant não conhece este webhook. Copie a URL de novo da entrada buZyist dele."
+    },
+    "parked": {
+      "nothing": "Nenhuma sessão em andamento, então não há o que deixar em espera.",
+      "call": "Uma chamada não pode ficar em espera: ela termina com a chamada.",
+      "gone": "Essa tarefa não está mais na lista de espera."
     }
   },
   "defaults": {
