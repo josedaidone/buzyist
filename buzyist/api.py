@@ -80,13 +80,24 @@ class Api:
     def control(self, action):
         return self._do(self._app.control, str(action))
 
-    def park(self, note="", remind_minutes=0):
-        """Put the running session aside (app_parked.py): `note` says what it waits on, a reminder after `remind_minutes`."""
-        return self._do(self._app.park, str(note or ""), remind_minutes)
+    def park(self, note="", remind_minutes=0, agent=""):
+        """
+        Put the running session aside (app_parked.py): `note` says what it waits on,
+        a reminder after `remind_minutes`, `agent` the Claude Code session it waits on.
+        """
+        return self._do(self._app.park, str(note or ""), remind_minutes, str(agent or ""))
 
-    def park_task(self, task_id, note="", remind_minutes=0):
+    def park_task(self, task_id, note="", remind_minutes=0, agent=""):
         """Put a task of the list aside without running it (the running one: as park)."""
-        return self._do(self._app.park_task, str(task_id), str(note or ""), remind_minutes)
+        return self._do(self._app.park_task, str(task_id), str(note or ""), remind_minutes, str(agent or ""))
+
+    def agent_hooks(self):
+        """Whether Claude Code's settings have our hooks (agents.py), for the Park dialog."""
+        return self._do(self._app.agent_hooks)
+
+    def install_agent_hooks(self):
+        """Put our hooks in Claude Code's settings, so its sessions say when they're done (agents.install_hooks)."""
+        return self._do(self._app.install_agent_hooks)
 
     def resume_parked(self, parked_id):
         """Pick a parked task back up: a session with the pomodoros it had left."""

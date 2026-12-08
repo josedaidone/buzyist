@@ -26,6 +26,7 @@ from busylib.features import timer_state
 
 from buzyist import i18n, paths
 from buzyist.activities import is_unnamed
+from buzyist.agents import Agents
 from buzyist.api import Api
 from buzyist.app_limits import AppLimiter
 from buzyist.app_parked import ParkedMixin
@@ -145,6 +146,8 @@ class App(SessionMixin, ParkedMixin, SitesMixin, SyncMixin, UpdatesMixin, Window
         self.history: list[dict] = read_json(paths.HISTORY_PATH, [])
         # Tasks put aside while they wait on something, newest first (parked.py, app_parked.py).
         self.parked: list[dict] = clean_parked(read_json(paths.PARKED_PATH, []))
+        # Claude Code sessions heard from through their hooks (agents.py), what a parked task can wait on.
+        self.agents = Agents()
         self.wake = threading.Event()
         self.quitting = False
         self._tray_key = None
@@ -555,6 +558,7 @@ class App(SessionMixin, ParkedMixin, SitesMixin, SyncMixin, UpdatesMixin, Window
                 "remote": self._remote_view(),
                 "ended": self.ended,
                 "parked": self.parked_view(),
+                "agents": self.agents_view(),
                 "bar": {
                     "ok": self.bar_ok,
                     "via": self.bar.via,
