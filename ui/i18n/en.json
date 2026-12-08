@@ -358,10 +358,27 @@
         "one": "{n} hour",
         "other": "{n} hours"
       },
+      "remind_tomorrow": "Tomorrow",
+      "day_help": "Moves it to tomorrow in Todoist, with no reminder here.",
       "cancel": "Cancel",
       "confirm": "Park it",
       "parked": "Parked. Start something else meanwhile.",
-      "parked_task": "Parked on the waiting list."
+      "parked_task": "Parked on the waiting list.",
+      "parked_day": "Parked until tomorrow.",
+      "agent": "Waiting on Claude Code",
+      "agent_none": "Nothing to follow",
+      "agent_unnamed": "Claude Code session",
+      "agent_option": "{name}: {prompt}",
+      "agent_state": {
+        "working": "working",
+        "needs": "needs you",
+        "done": "done"
+      },
+      "agent_help": "You get a reminder as soon as it's done or needs you.",
+      "agent_setup_help": "Get a reminder when Claude Code is done or needs you.",
+      "agent_setup": "Set up",
+      "agent_none_yet": "No Claude Code session has reported yet. Sessions started after the setup do, from their first prompt.",
+      "agent_installed": "Set up. Claude Code sessions started from now on report here."
     },
     "parked": {
       "title": "Waiting on",
@@ -369,6 +386,7 @@
       "just_now": "parked just now",
       "waiting": "waiting {duration}",
       "check_at": "check back at {time}",
+      "check_tomorrow": "check back tomorrow at {time}",
       "check_now": "check back now",
       "left": {
         "one": "{n} pomodoro left",
@@ -379,7 +397,14 @@
       "resume_on": "Pick “{task}” back up",
       "drop": "Take it off the list",
       "drop_on": "Take “{task}” off the waiting list",
-      "replace": "Stop the session on “{task}” and pick this one back up?"
+      "replace": "Stop the session on “{task}” and pick this one back up?",
+      "agent": {
+        "working": "Claude is working",
+        "needs": "Claude needs you",
+        "done": "Claude is done",
+        "ended": "Claude session closed",
+        "unknown": "waiting on Claude"
+      }
     }
   },
   "mini": {
@@ -1172,7 +1197,11 @@
     "parked": {
       "title": "Time to check back",
       "text": "“{task}” may be ready to pick back up.",
-      "text_note": "“{task}” may be ready to pick back up. Waiting on: {note}"
+      "text_note": "“{task}” may be ready to pick back up. Waiting on: {note}",
+      "done_title": "Claude is done",
+      "done_text": "“{task}” is ready to pick back up.",
+      "needs_title": "Claude needs you",
+      "needs_text": "Claude needs you on “{task}”."
     }
   },
   "errors": {
@@ -1367,7 +1396,13 @@
     "parked": {
       "nothing": "No session is running, so there is nothing to park.",
       "call": "A call can't be parked: it ends with the call.",
-      "gone": "That task is no longer on the waiting list."
+      "gone": "That task is no longer on the waiting list.",
+      "comment_failed": "Couldn't add the reason as a comment: {error}",
+      "postpone_failed": "Couldn't move it to tomorrow: {error}",
+      "recurring": "It repeats, so its date in Todoist stays as it is."
+    },
+    "agents": {
+      "settings_unreadable": "Couldn't read {path}, so nothing was changed: {error}"
     }
   },
   "defaults": {
@@ -1390,7 +1425,8 @@
     "comment_local": "🍅 × {n} ({minutes} min focus), ended {when}",
     "when": "%Y-%m-%d %H:%M",
     "carried_over": "> Carried over to {date}",
-    "carry_when": "%Y-%m-%d"
+    "carry_when": "%Y-%m-%d",
+    "parked": "⏳ Parked, waiting on: {note}"
   },
   "nudge": {
     "_": "The popup of an app limit set to beep: the reminder and buttons that mute the beeps for a while.",

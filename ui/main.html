@@ -701,9 +701,17 @@
       <!-- One click fills the note (PARK_TEMPLATES in ui/main.js). -->
       <div class="park-templates" id="parkTemplates" role="group" aria-label="Common reasons" data-i18n-aria-label="main.park.templates"></div>
     </div>
+    <!-- The Claude Code session it waits on (agents.py; state.agents): renderParkAgent in ui/main.js. -->
+    <div class="field hidden" id="parkAgentField">
+      <label for="parkAgent" data-i18n="main.park.agent">Waiting on Claude Code</label>
+      <select class="input" id="parkAgent"></select>
+      <div class="help" id="parkAgentHelp"></div>
+    </div>
+    <div class="help hidden" id="parkAgentSetup"><span data-i18n="main.park.agent_setup_help">Get a reminder when Claude Code is done or needs you.</span> <button type="button" class="link" id="parkAgentInstall" data-i18n="main.park.agent_setup">Set up</button></div>
     <div class="field">
       <span class="label" id="parkRemindLabel" data-i18n="main.park.remind">Remind me to check back</span>
       <div class="seg park-remind" id="parkRemind" role="radiogroup" aria-labelledby="parkRemindLabel"></div>
+      <div class="help hidden" id="parkDayHelp" data-i18n="main.park.day_help">Moves it to tomorrow in Todoist, with no reminder here.</div>
     </div>
     <div class="form-actions">
       <span class="spacer"></span>

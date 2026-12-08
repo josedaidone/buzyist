@@ -1,4 +1,4 @@
-"""The localhost server the Chrome extension asks (127.0.0.1:47616): /focus, /usage, /grant, /sync."""
+"""The localhost server the Chrome extension asks (127.0.0.1:47616): /focus, /usage, /grant, /sync; and /agent, Claude Code's hooks (agents.py)."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ class FocusServer:
 
             def do_POST(self):
                 route = self.path.split("?")[0]
-                if route not in ("/usage", "/grant", "/sync"):
+                if route not in ("/usage", "/grant", "/sync", "/agent"):
                     self.send_response(404)
                     self.send_header("Content-Length", "0")
                     self.end_headers()
@@ -140,11 +140,21 @@ class FocusServer:
                     data = json.loads(self.rfile.read(size) or b"{}")
                 except (ValueError, OSError):
                     data = None
-                if not self._host_ok() or not self._cors(200):
+                if not self._host_ok() or not self._cors(204 if route == "/agent" else 200):
                     return
                 if not isinstance(data, dict):
                     data = {}
                 trusted = self._trusted()
+                if route == "/agent":  # a Claude Code hook (agents.py), not the extension
+                    if trusted:
+                        try:
+                            app.note_agent(data)
+                        except Exception:
+                            log.exception("Claude Code event failed")
+                    # No body: what a UserPromptSubmit hook prints goes into the prompt.
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 instance = str(data.get("instance") or "") if trusted else ""
                 account = data.get("account") if isinstance(data.get("account"), str) else None
                 app.note_extension(data.get("version"), instance, account, trusted=trusted)

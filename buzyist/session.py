@@ -474,7 +474,7 @@ class SessionMixin:
             task = self.tasks.pop(task_id, None) or (self.ended and self.ended["task"]) or {"content": content}
             if self.ended and self.ended["task"]["id"] == task_id:
                 self.ended = None
-            self._unpark({"task": {"id": task_id}})  # done: nothing left to wait for
+            self._unpark({"task": {"id": task_id}}, unlabel=False)  # done: nothing left to wait for
             self.history.append(
                 {
                     "date": date.today().isoformat(),

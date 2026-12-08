@@ -357,10 +357,27 @@
         "one": "{n} hora",
         "other": "{n} horas"
       },
+      "remind_tomorrow": "Amanhã",
+      "day_help": "Passa a tarefa para amanhã no Todoist, sem lembrete aqui.",
       "cancel": "Cancelar",
       "confirm": "Deixar em espera",
       "parked": "Em espera. Comece outra coisa enquanto isso.",
-      "parked_task": "Colocada na lista de espera."
+      "parked_task": "Colocada na lista de espera.",
+      "parked_day": "Em espera até amanhã.",
+      "agent": "Aguardando o Claude Code",
+      "agent_none": "Nada para acompanhar",
+      "agent_unnamed": "Sessão do Claude Code",
+      "agent_option": "{name}: {prompt}",
+      "agent_state": {
+        "working": "trabalhando",
+        "needs": "precisa de você",
+        "done": "terminou"
+      },
+      "agent_help": "Você recebe um lembrete assim que ele terminar ou precisar de você.",
+      "agent_setup_help": "Receba um lembrete quando o Claude Code terminar ou precisar de você.",
+      "agent_setup": "Configurar",
+      "agent_none_yet": "Nenhuma sessão do Claude Code avisou ainda. As iniciadas depois da configuração avisam, a partir do primeiro prompt.",
+      "agent_installed": "Configurado. As sessões do Claude Code iniciadas a partir de agora avisam aqui."
     },
     "parked": {
       "title": "Em espera",
@@ -368,6 +385,7 @@
       "just_now": "em espera agora mesmo",
       "waiting": "aguardando há {duration}",
       "check_at": "voltar às {time}",
+      "check_tomorrow": "voltar amanhã às {time}",
       "check_now": "hora de voltar",
       "left": {
         "one": "falta {n} pomodoro",
@@ -378,7 +396,14 @@
       "resume_on": "Retomar “{task}”",
       "drop": "Tirar da lista",
       "drop_on": "Tirar “{task}” da lista de espera",
-      "replace": "Interromper a sessão em “{task}” e retomar esta?"
+      "replace": "Interromper a sessão em “{task}” e retomar esta?",
+      "agent": {
+        "working": "Claude trabalhando",
+        "needs": "Claude precisa de você",
+        "done": "Claude terminou",
+        "ended": "sessão do Claude fechada",
+        "unknown": "aguardando o Claude"
+      }
     }
   },
   "mini": {
@@ -1163,7 +1188,11 @@
     "parked": {
       "title": "Hora de voltar",
       "text": "“{task}” pode estar pronta para retomar.",
-      "text_note": "“{task}” pode estar pronta para retomar. Aguardando: {note}"
+      "text_note": "“{task}” pode estar pronta para retomar. Aguardando: {note}",
+      "done_title": "O Claude terminou",
+      "done_text": "“{task}” está pronta para retomar.",
+      "needs_title": "O Claude precisa de você",
+      "needs_text": "O Claude precisa de você em “{task}”."
     }
   },
   "errors": {
@@ -1357,7 +1386,13 @@
     "parked": {
       "nothing": "Nenhuma sessão em andamento, então não há o que deixar em espera.",
       "call": "Uma chamada não pode ficar em espera: ela termina com a chamada.",
-      "gone": "Essa tarefa não está mais na lista de espera."
+      "gone": "Essa tarefa não está mais na lista de espera.",
+      "comment_failed": "Não foi possível comentar o motivo: {error}",
+      "postpone_failed": "Não foi possível passar para amanhã: {error}",
+      "recurring": "Ela se repete, então a data no Todoist fica como está."
+    },
+    "agents": {
+      "settings_unreadable": "Não foi possível ler {path}, então nada foi alterado: {error}"
     }
   },
   "defaults": {
@@ -1378,7 +1413,8 @@
     "comment_local": "🍅 × {n} ({minutes} min de foco), encerrada em {when}",
     "when": "%d/%m/%Y %H:%M",
     "carried_over": "> Passada para {date}",
-    "carry_when": "%d/%m/%Y"
+    "carry_when": "%d/%m/%Y",
+    "parked": "⏳ Em espera, aguardando: {note}"
   },
   "nudge": {
     "_": "The popup of an app limit set to beep: the reminder and buttons that mute the beeps for a while.",

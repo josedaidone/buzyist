@@ -78,10 +78,19 @@ menu, and starts it.
     over to tomorrow (click twice to confirm).
 - **Waiting on something?** When a task is stuck waiting on an LLM, a Slack reply or a review,
   **Park it** (the timer, the task menu or the mini timer's hourglass) with a reason (pick a
-  chip like "LLM response" or type your own) and a check-back reminder (15 min by default). The
-  session ends, its focus counts, and the task goes to the **Waiting on** list while you start
-  something else. Its play button picks it up where it was: the rest of the pomodoro (if at
+  chip like "LLM response" or type your own) and a check-back reminder (15 min by default, then
+  every 5 minutes until you pick it up). **Tomorrow** moves the task to tomorrow in Todoist instead,
+  with no reminder (a repeating task keeps its date). The session ends, its focus counts, and the task goes to
+  the **Waiting on** list while you start something else. In Todoist it gets the `@waiting` label
+  (taken off when you pick it up or drop it) and the reason as a comment. Its play button picks it up where it was: the rest of the pomodoro (if at
   least 5 minutes were left) and the pomodoros still to do.
+  - **Waiting on Claude Code**: the Park dialog can follow a Claude Code session (the CLI or the
+    desktop app, on this PC). Click **Set up** once: it adds hooks to `~/.claude/settings.json`
+    (keeping yours, with a backup next to it) that tell buZyist when a session starts working, is
+    done or needs you. Sessions started after that show up in the dialog, the one you just gave
+    something preselected. When it's done or needs you, you get the reminder right away and the task's
+    `@waiting` label becomes `@ready` (back to `@waiting` if you send it something else). Nothing
+    starts on its own.
 - **In Todoist**:
   - starting a task adds a label (default `@pomodoro`, which can be removed again when the
     session ends);

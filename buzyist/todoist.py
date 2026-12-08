@@ -7,10 +7,12 @@ import contextlib
 import json
 import logging
 import re
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as day_time
 
 from buzyist.constants import APP, TODOIST_API, AppError
 from buzyist.i18n import app_error, english
@@ -60,6 +62,9 @@ class Todoist:
 
     def __init__(self, cfg: dict):
         self.cfg = cfg
+        # set_label reads the labels and writes them all back: one at a time, so
+        # two threads (a session's label, a parked task's) don't undo each other.
+        self.label_lock = threading.Lock()
 
     def call(self, method: str, path: str, params=None, body=None):
         token = self.cfg.get("todoist_token")
@@ -178,11 +183,12 @@ class Todoist:
         return names
 
     def set_label(self, task_id: str, label: str, present: bool) -> None:
-        labels = list((self.call("GET", f"/tasks/{task_id}") or {}).get("labels", []))
-        if (label in labels) == present:
-            return
-        labels = [*labels, label] if present else [x for x in labels if x != label]
-        self.call("POST", f"/tasks/{task_id}", body={"labels": labels})
+        with self.label_lock:
+            labels = list((self.call("GET", f"/tasks/{task_id}") or {}).get("labels", []))
+            if (label in labels) == present:
+                return
+            labels = [*labels, label] if present else [x for x in labels if x != label]
+            self.call("POST", f"/tasks/{task_id}", body={"labels": labels})
 
     def comment(self, task_id: str, text: str) -> None:
         self.call("POST", "/comments", body={"task_id": task_id, "content": text})
@@ -195,6 +201,28 @@ class Todoist:
 
     def close(self, task_id: str) -> None:
         self.call("POST", f"/tasks/{task_id}/close")
+
+    def postpone(self, task_id: str) -> str:
+        """
+        Move a task's due date to tomorrow (a parked task, "1 day"), keeping its
+        time of day. "moved", or why not: "recurring" (a new date could end its
+        recurrence, so it stays as it is) or "later" (due after tomorrow already).
+        """
+        due = (self.call("GET", f"/tasks/{task_id}") or {}).get("due") or {}
+        if due.get("is_recurring"):
+            return "recurring"
+        tomorrow = date.today() + timedelta(days=1)
+        day, clock = due_parts(due)
+        if day and day > tomorrow.isoformat():
+            return "later"
+        if clock:
+            hour, minute = (int(x) for x in clock.split(":"))
+            moment = datetime.combine(tomorrow, day_time(hour, minute)).astimezone()
+            body = {"due_datetime": moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        else:
+            body = {"due_date": tomorrow.isoformat()}
+        self.call("POST", f"/tasks/{task_id}", body=body)
+        return "moved"
 
     def copy_to_tomorrow(self, task_id: str, note: str = "") -> dict | None:
         """Create a followup copy of a task due tomorrow, copying its description, priority, labels,

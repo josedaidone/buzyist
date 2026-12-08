@@ -8,7 +8,14 @@ An entry is `{id, task, activity, work_ms, rounds, first_ms, note,
 parked_ms, remind_ms, reminded}`: `task` as a session holds it, `rounds`
 the pomodoros left, `first_ms` the time left in the pomodoro that was
 interrupted when there is enough of it to go on with (RESUME_MIN_MS), else
-0 (a fresh one), `remind_ms` when to say "check back" (0: never).
+0 (a fresh one), `remind_ms` when to say "check back" next (0: never; after
+the first reminder, `reminded`, every REMIND_AGAIN_MS until it's picked up
+or dropped). In Todoist the task carries PARKED_LABEL while it's parked.
+
+`agent` is the Claude Code session it waits on (agents.py; "" none) and
+`agent_name` what it was called when parked; `ready` is "" while that
+session works, else what it said (agents.READY: "done", "needs"), which
+makes the reminder due at once and swaps PARKED_LABEL for READY_LABEL.
 """
 
 from __future__ import annotations
@@ -25,7 +32,13 @@ NOTE_MAX = 200
 # this long (the bar refuses shorter phases on some firmware); else the
 # resumed session starts on a fresh one.
 RESUME_MIN_MS = 5 * 60000
-REMIND_CHOICES = (0, 15, 30, 60, 120)  # minutes; mirrored in ui/main.js (a test checks)
+DAY = 1440  # "Tomorrow": the task moved to tomorrow in Todoist, and no reminder here
+REMIND_CHOICES = (0, 15, 30, 60, 120, DAY)  # minutes; mirrored in ui/main.js (a test checks)
+REMIND_AGAIN_MS = 5 * 60000  # after the first reminder, again this often
+PARKED_LABEL = "waiting"  # the Todoist label a parked task carries
+READY_LABEL = "ready"  # instead, once the Claude Code session it waits on is done or needs you
+AGENT_NAME_MAX = 200
+READY_STATES = ("needs", "done")  # agents.READY (parked.py comes first, so a copy; a test checks)
 TASK_KEYS = ("id", "content", "project", "color", "priority", "url", "parent_id", "parent")
 
 
@@ -69,6 +82,8 @@ def park_entry(
     note: str,
     remind_minutes: int,
     now: int,
+    agent: str = "",
+    agent_name: str = "",
 ) -> dict:
     remind = clean_remind(remind_minutes)
     return {
@@ -80,8 +95,11 @@ def park_entry(
         "first_ms": max(0, int(first_ms)),
         "note": clean_note(note),
         "parked_ms": now,
-        "remind_ms": now + remind * 60000 if remind else 0,
+        "remind_ms": now + remind * 60000 if remind and remind != DAY else 0,
         "reminded": False,
+        "agent": str(agent or "")[:100],
+        "agent_name": clean_note(agent_name)[:AGENT_NAME_MAX] if agent else "",
+        "ready": "",
     }
 
 
@@ -101,8 +119,13 @@ def add(entries: list[dict], entry: dict) -> list[dict]:
 
 
 def due(entries: list[dict], now: int) -> list[dict]:
-    """The entries whose reminder is due and wasn't given yet."""
-    return [e for e in entries if e["remind_ms"] and not e["reminded"] and now >= e["remind_ms"]]
+    """The entries whose (next) reminder's time has come."""
+    return [e for e in entries if e["remind_ms"] and now >= e["remind_ms"]]
+
+
+def task_ids(entries: list[dict]) -> set[str]:
+    """The Todoist tasks on the list (free sessions have none)."""
+    return {e["task"]["id"] for e in entries if e["task"].get("id")}
 
 
 def clean_parked(value) -> list[dict]:
@@ -126,6 +149,9 @@ def clean_parked(value) -> list[dict]:
                     "parked_ms": int(e["parked_ms"]),
                     "remind_ms": max(0, int(e.get("remind_ms") or 0)),
                     "reminded": bool(e.get("reminded")),
+                    "agent": str(e.get("agent") or "")[:100],
+                    "agent_name": clean_note(e.get("agent_name"))[:AGENT_NAME_MAX],
+                    "ready": e.get("ready") if e.get("ready") in READY_STATES else "",
                 }
             )
         except (KeyError, TypeError, ValueError, AttributeError):

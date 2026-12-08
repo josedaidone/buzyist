@@ -50,3 +50,5 @@ WEBVIEW_DIR = DATA_DIR / "webview"
 UPDATES_DIR = DATA_DIR / "updates"  # downloaded installers
 UPDATE_MARK = DATA_DIR / "update.json"  # the version an update was installing, checked on the next start
 SETUP_LOG = DATA_DIR / "update-setup.log"
+# Claude Code's own settings, where agents.install_hooks puts the hooks that tell us what its sessions do.
+CLAUDE_SETTINGS = Path.home() / ".claude" / "settings.json"

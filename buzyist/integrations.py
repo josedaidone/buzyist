@@ -101,6 +101,8 @@ class TaskSource(Protocol):
 
     def copy_to_tomorrow(self, task_id: str, note: str = "") -> dict | None: ...
 
+    def postpone(self, task_id: str) -> str: ...
+
 
 @dataclass(frozen=True)
 class Integration:

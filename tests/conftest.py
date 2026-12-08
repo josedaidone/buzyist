@@ -419,6 +419,8 @@ def data_dir(tmp_path, monkeypatch) -> Path:
     source = tmp_path / "source"
     source.mkdir()
     monkeypatch.setattr(paths, "SOURCE_DIR", source)
+    # Claude Code's settings (agents.install_hooks): never the real ~/.claude.
+    monkeypatch.setattr(paths, "CLAUDE_SETTINGS", tmp_path / "home" / ".claude" / "settings.json")
     patch_everywhere(monkeypatch, "DEVICE_NAME", "TEST-PC")
     before = len(GUARD.violations)
     yield new_dir
@@ -732,6 +734,8 @@ class FakeTodoist:
         self.comments: list[tuple[str, str]] = []
         self.closed: list[str] = []
         self.followups: list[str] = []  # task ids copied to tomorrow
+        self.postponed: list[str] = []  # task ids moved to tomorrow (postpone)
+        self.postpone_result = "moved"
         self.children: dict[str, list[dict]] = {}  # task id -> its open subtasks (open_children)
         self.errors: dict[str, BaseException] = {}
 
@@ -799,6 +803,11 @@ class FakeTodoist:
     def close(self, task_id: str) -> None:
         self._record("close", task_id)
         self.closed.append(task_id)
+
+    def postpone(self, task_id: str) -> str:
+        self._record("postpone", task_id)
+        self.postponed.append(task_id)
+        return self.postpone_result
 
     def copy_to_tomorrow(self, task_id: str, note: str = "") -> dict:
         self._record("copy_to_tomorrow", task_id, note)

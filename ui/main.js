@@ -241,6 +241,7 @@ function renderCurrent() {
   // Our own session can be parked while it waits on something; a call can't.
   $("btnPark").classList.toggle("hidden", !(tm && s && !s.call));
   if (parkOpen() && !parkTarget && !(s && !s.call)) closePark();  // the session ended meanwhile
+  if (parkOpen()) refreshParkAgents();
   if (tm) {
     $("pauseIcon").setAttribute("href", tm.paused ? "#i-play" : "#i-pause");
     $("btnPause").title = t(tm.paused ? "main.controls.resume" : "main.controls.pause");
@@ -865,8 +866,11 @@ $("carryForm").onsubmit = (e) => { e.preventDefault(); closeCarry($("carryCommen
 // pomodoros left are kept) or a task of the list (Api.park_task). They're listed
 // under "Waiting on" (state.parked, renderParked) until picked back up
 // (Api.resume_parked) or taken off; a reminder can say when to check back.
-const PARK_REMIND = [0, 15, 30, 60, 120];  // minutes, REMIND_CHOICES in buzyist/parked.py (a test checks)
+const PARK_REMIND = [0, 15, 30, 60, 120, 1440];  // minutes, REMIND_CHOICES in buzyist/parked.py (a test checks)
+const PARK_DAY = 1440;  // "Tomorrow": moves the task to tomorrow in Todoist, no reminder (DAY in parked.py)
 let parkTarget = null;  // the task id to park, or "" for the running session
+let parkInTodoist = false;  // the task to park is a Todoist task ("Tomorrow" moves it, so only then offered)
+const parkChoices = () => PARK_REMIND.filter((min) => min !== PARK_DAY || parkInTodoist);
 const PARK_REMIND_DEFAULT = 15;  // what the dialog opens with; one of PARK_REMIND
 let parkRemind = PARK_REMIND_DEFAULT;
 // Common reasons, one click to fill the note: main.park.template.<key>.
@@ -893,31 +897,94 @@ function renderParkTemplates() {
 }
 $("parkNote").addEventListener("input", renderParkTemplates);
 
+// The Claude Code session the task waits on (agents.py): its hooks tell buZyist
+// when it's done or needs you, which makes the reminder due at once. The
+// sessions come from state.agents; the one that started working last (within
+// AGENT_RECENT_MS) is picked, since you park just after giving it something.
+const AGENT_RECENT_MS = 10 * 60000;
+let agentHooks = null;  // Api.agent_hooks' answer once asked (per dialog), else null
+let parkRemindTouched = false;  // a reminder picked by hand: choosing a session leaves it alone
+
+function agentLabel(a) {
+  const name = a.name || t("main.park.agent_unnamed");
+  const text = a.prompt ? t("main.park.agent_option", { name, prompt: a.prompt }) : name;
+  const st = { working: 1, needs: 1, done: 1 }[a.state] ? ` (${t("main.park.agent_state." + a.state)})` : "";
+  return text + st;
+}
+
+function renderParkAgent(preselect) {
+  const agents = (state && state.agents) || [];
+  const select = $("parkAgent");
+  const kept = preselect ? "" : select.value;
+  select.textContent = "";
+  select.append(new Option(t("main.park.agent_none"), ""));
+  for (const a of agents) select.append(new Option(agentLabel(a), a.id));
+  if (preselect) {
+    const recent = agents.find((a) => a.state === "working" && state.now - a.changed_ms < AGENT_RECENT_MS);
+    select.value = recent ? recent.id : "";
+  } else select.value = agents.some((a) => a.id === kept) ? kept : "";
+  $("parkAgentField").classList.toggle("hidden", !agents.length);
+  $("parkAgentHelp").textContent = select.value ? t("main.park.agent_help") : "";
+  const setup = agentHooks && !agentHooks.installed;
+  $("parkAgentSetup").classList.toggle("hidden", !!agents.length || !agentHooks);
+  select.dataset.key = JSON.stringify(agents.map((a) => [a.id, a.state, a.prompt]));
+  if (!agents.length && agentHooks) {
+    $("parkAgentSetup").firstElementChild.textContent = t(setup ? "main.park.agent_setup_help" : "main.park.agent_none_yet");
+    $("parkAgentInstall").classList.toggle("hidden", !setup);
+  }
+}
+// A session heard from (or one changing state) while the dialog is open.
+function refreshParkAgents() {
+  const key = JSON.stringify(((state && state.agents) || []).map((a) => [a.id, a.state, a.prompt]));
+  if ($("parkAgent").dataset.key === key) return;
+  const had = $("parkAgent").options.length > 1;
+  renderParkAgent(!had);  // the first one to show up gets picked when it's working
+  if (!had) parkAgentChanged();
+}
+function parkAgentChanged() {
+  $("parkAgentHelp").textContent = $("parkAgent").value ? t("main.park.agent_help") : "";
+  if (!parkRemindTouched) {  // Claude says when to look, so no timed reminder unless asked for
+    parkRemind = $("parkAgent").value ? 0 : PARK_REMIND_DEFAULT;
+    renderParkRemind();
+  }
+}
+$("parkAgent").addEventListener("change", parkAgentChanged);
+$("parkAgentInstall").onclick = async () => {
+  const result = await api.install_agent_hooks();
+  if (!result.ok) return toast(result.error, true);
+  agentHooks = { installed: true };
+  toast(t("main.park.agent_installed"));
+  renderParkAgent(false);
+};
+
 function remindLabel(min) {
   if (!min) return t("main.park.remind_none");
+  if (min === PARK_DAY) return t("main.park.remind_tomorrow");
   return min % 60 ? t("main.park.remind_min", { n: min }) : t("main.park.remind_h", { n: min / 60 });
 }
 
 function renderParkRemind() {
   const box = $("parkRemind");
   box.textContent = "";
-  for (const min of PARK_REMIND) {
+  for (const min of parkChoices()) {
     const b = el("button", "", remindLabel(min));
     b.type = "button";
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", min === parkRemind);
     b.tabIndex = min === parkRemind ? 0 : -1;
-    b.onclick = () => { parkRemind = min; renderParkRemind(); box.querySelector('[aria-checked="true"]').focus(); };
+    b.onclick = () => { parkRemind = min; parkRemindTouched = true; renderParkRemind(); box.querySelector('[aria-checked="true"]').focus(); };
     box.append(b);
   }
+  $("parkDayHelp").classList.toggle("hidden", parkRemind !== PARK_DAY);
 }
 $("parkRemind").addEventListener("keydown", (e) => {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!step) return;
   e.preventDefault();
   e.stopPropagation();
-  const i = PARK_REMIND.indexOf(parkRemind);
-  parkRemind = PARK_REMIND[(i + step + PARK_REMIND.length) % PARK_REMIND.length];
+  const choices = parkChoices(), i = choices.indexOf(parkRemind);
+  parkRemind = choices[(i + step + choices.length) % choices.length];
+  parkRemindTouched = true;
   renderParkRemind();
   $("parkRemind").querySelector('[aria-checked="true"]').focus();
 });
@@ -930,10 +997,17 @@ function openPark(task) {
   closeTaskMenu();
   parkTarget = task && !(s && s.task.id === task.id) ? task.id : "";
   $("parkTask").textContent = task ? task.content : s.task.content;
+  parkInTodoist = !!(state.todoist && (task ? task.id : s.task.id));
   $("parkNote").value = "";
-  parkRemind = PARK_REMIND_DEFAULT;
+  parkRemindTouched = false;
+  agentHooks = null;
+  renderParkAgent(true);
+  parkRemind = $("parkAgent").value ? 0 : PARK_REMIND_DEFAULT;
   renderParkTemplates();
   renderParkRemind();
+  if (!(state.agents || []).length) {  // no session heard from: set up, or wait for one
+    api.agent_hooks().then((r) => { if (r.ok && parkOpen()) { agentHooks = r; renderParkAgent(false); } });
+  }
   $("parkWrap").classList.add("on");
   $("scrim").classList.add("on");
   setTimeout(() => $("parkNote").focus(), 50);
@@ -948,13 +1022,13 @@ $("parkCancel").onclick = closePark;
 $("btnPark").onclick = () => openPark();
 $("parkForm").onsubmit = async (e) => {
   e.preventDefault();
-  const target = parkTarget, note = $("parkNote").value.trim(), remind = parkRemind;
+  const target = parkTarget, note = $("parkNote").value.trim(), remind = parkRemind, agent = $("parkAgent").value;
   $("parkSave").disabled = true;
-  const result = target ? await api.park_task(target, note, remind) : await api.park(note, remind);
+  const result = target ? await api.park_task(target, note, remind, agent) : await api.park(note, remind, agent);
   $("parkSave").disabled = false;
   if (!result.ok) return toast(result.error, true);
   closePark();
-  toast(t(target ? "main.park.parked_task" : "main.park.parked"));
+  toast(t(remind === PARK_DAY ? "main.park.parked_day" : target ? "main.park.parked_task" : "main.park.parked"));
   poll();
 };
 
@@ -982,7 +1056,7 @@ function renderParked() {
   const box = $("parkedBox");
   box.classList.toggle("hidden", !list.length);
   const minute = Math.floor(state.now / 60000);
-  const key = JSON.stringify(list.map((e) => [e.id, e.due, e.note, e.remind_ms, e.task.content])) + minute;
+  const key = JSON.stringify(list.map((e) => [e.id, e.due, e.note, e.remind_ms, e.task.content, e.agent_state])) + minute;
   if (box.dataset.key === key) return;
   box.dataset.key = key;
   $("parkedCount").textContent = list.length > 1 ? String(list.length) : "";
@@ -1006,10 +1080,17 @@ function renderParked() {
     parts.push(entry.first_ms ? t("main.parked.first", { minutes: Math.ceil(entry.first_ms / 60000) })
       : t("main.parked.left", { n: entry.rounds }));
     meta.append(parts.join(" · "));
-    if (entry.due) meta.append(" · ", el("span", "now", t("main.parked.check_now")));
+    if (entry.agent_state) {  // the Claude Code session it waits on (agents.py)
+      const said = el("span", "agent " + entry.agent_state, t("main.parked.agent." + entry.agent_state));
+      if (entry.agent_name) said.title = entry.agent_name;
+      meta.append(" · ", said);
+    }
+    if (entry.due && !entry.ready) meta.append(" · ", el("span", "now", t("main.parked.check_now")));
     else if (entry.remind_ms) {
-      meta.append(" · " + t("main.parked.check_at", {
-        time: formatTime(new Date(entry.remind_ms), { hour: "2-digit", minute: "2-digit" }),
+      const at = new Date(entry.remind_ms);
+      const today = at.toDateString() === new Date(state.now).toDateString();
+      meta.append(" · " + t(today ? "main.parked.check_at" : "main.parked.check_tomorrow", {
+        time: formatTime(at, { hour: "2-digit", minute: "2-digit" }),
       }));
     }
     body.append(meta);
